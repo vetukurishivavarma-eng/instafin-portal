@@ -91,6 +91,16 @@ const router = express.Router();
 // Helper: roles that have full lead visibility/management (but NOT deletion)
 const isFullAccessRole = (role) => role === 'admin' || role === 'operations_head';
 
+// Revenue figures are admin-only: Operations Head and below see every
+// ops field of a lead but none of its revenue fields.
+const REVENUE_FIELDS = ['revenue', 'revenuePercent', 'revenueReceived', 'revenuePending', 'revenueReceivedDate'];
+const stripRevenueFor = (role, lead) => {
+  if (role === 'admin') return lead;
+  const copy = { ...lead };
+  for (const f of REVENUE_FIELDS) delete copy[f];
+  return copy;
+};
+
 // Helper to parse remarks containing co-applicant data (supports both single and array)
 const parseRemarksField = (remarksStr) => {
   if (!remarksStr) return { coapplicants: [], remarks: "" };
@@ -347,7 +357,7 @@ router.get('/', authorize('admin', 'operations_head', 'executive', 'dsa'), async
     });
 
     // Build response - include pagination only if limit was specified
-    const response = { data: mappedLeads };
+    const response = { data: mappedLeads.map(l => stripRevenueFor(req.user.role, l)) };
     if (filters.limit) {
       response.pagination = {
         total: count,
@@ -414,7 +424,7 @@ router.get('/:id', authorize('admin', 'operations_head', 'executive', 'dsa'), as
 
     const { coapplicants, remarks: cleanRemarks } = parseRemarksField(lead.remarks);
 
-    res.json({
+    res.json(stripRevenueFor(req.user.role, {
       id: lead.id,
       leadCode: lead.lead_code,
       customerName: lead.customer_name,
@@ -459,7 +469,7 @@ router.get('/:id', authorize('admin', 'operations_head', 'executive', 'dsa'), as
         sanctionLetterPath: b.sanction_letter_path,
         remarks: b.remarks
       }))
-    });
+    }));
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
   }
