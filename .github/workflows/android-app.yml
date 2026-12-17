@@ -78,7 +78,13 @@ jobs:
             echo
             echo "$NOTES" | tr ';' '\n' | sed '/^\s*$/d; s/^\s*/- /'
           } > notes.md
-          gh release create "app-v$VERSION" "$RUNNER_TEMP/instafin-$VERSION.apk" \
+          # version.json is what the backend reads (via github.com, not the rate-limited API).
+          URL="https://github.com/$GITHUB_REPOSITORY/releases/download/app-v$VERSION/instafin-$VERSION.apk"
+          jq -n --arg v "$VERSION" --argjson b "$BUILD" --argjson m "$MANDATORY" --arg u "$URL" \
+            --arg n "$(sed -n 's/^- /- /p' notes.md)" \
+            '{version:$v, build:$b, mandatory:$m, notes:$n, download_url:$u}' > version.json
+          cat version.json
+          gh release create "app-v$VERSION" "$RUNNER_TEMP/instafin-$VERSION.apk" version.json \
             --title "InstaFin app $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
 
       - uses: actions/upload-artifact@v4
