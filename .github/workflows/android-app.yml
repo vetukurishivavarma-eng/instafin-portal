@@ -45,7 +45,7 @@ jobs:
           java-version: 21
 
       - name: Build web app
-        run: npm ci && npm run build
+        run: npm install --no-audit --no-fund && npm run build  # root lock file is not in sync; Render uses npm install too
 
       - name: Copy web app into the Android project
         working-directory: mobile
