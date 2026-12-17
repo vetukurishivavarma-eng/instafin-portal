@@ -4,7 +4,9 @@
 // unchanged. On the website none of this runs.
 
 export const isNativeApp = !!window.Capacitor?.isNativePlatform?.();
-const plugin = isNativeApp ? window.Capacitor.registerPlugin('InstaFin') : null;
+// The native bridge exposes plugins on Capacitor.Plugins; registerPlugin only
+// exists in the @capacitor/core npm package, which this app does not bundle.
+const plugin = isNativeApp ? window.Capacitor.Plugins.InstaFin : null;
 
 export const appInfo = () => (plugin ? plugin.info() : Promise.resolve(null));
 export const openExternal = (url) => plugin.openUrl({ url });
