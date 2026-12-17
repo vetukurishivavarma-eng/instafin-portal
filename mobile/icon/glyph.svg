@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- rupee mark + rising arrow, kept inside the 66dp adaptive-icon safe zone -->
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke-width="6.5">
+      <path d="M36 34 H66"/>
+      <path d="M36 45 H66"/>
+      <path d="M44 34 C59 34 61 56 44 56 H38 L60 78"/>
+    </g>
+    <path d="M62 66 L72 56 M66 55.5 H72.5 V62" stroke="#a5f3fc" stroke-width="5"/>
+  </g>
+</svg>

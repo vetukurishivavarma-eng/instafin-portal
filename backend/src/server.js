@@ -19,6 +19,7 @@ import eligibilityFormulasRouter from './routes/eligibilityFormulas.js';
 import whatsappIntakeRouter from './routes/whatsappIntake.js';
 import aiBotRouter from './routes/aiBot.js';
 import filesRouter from './routes/files.js';
+import appVersionRouter from './routes/appVersion.js';
 import { hurdleGuard } from './middleware/hurdleGuard.js';
 import { startWhatsAppIntake } from './whatsapp-intake/index.js';
 
@@ -26,8 +27,10 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 // CORS configuration for production
+// The Android app serves the bundled web app from https://localhost, so it is
+// allowed alongside the website.
 const corsOptions = {
-  origin: process.env.FRONTEND_URL || '*',
+  origin: process.env.FRONTEND_URL ? [process.env.FRONTEND_URL, 'https://localhost'] : '*',
   credentials: true,
 };
 
@@ -63,6 +66,7 @@ app.use('/api/eligibility-formulas', eligibilityFormulasRouter);
 app.use('/api/whatsapp-intake', whatsappIntakeRouter);
 app.use('/api/ai-bot', aiBotRouter);
 app.use('/api/files', filesRouter);
+app.use('/api/app', appVersionRouter);
 
 // Health check
 app.get('/', (req, res) => {

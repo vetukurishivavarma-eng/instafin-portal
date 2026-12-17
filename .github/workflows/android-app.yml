@@ -1,0 +1,87 @@
+name: Android app
+
+# Run from the Actions tab ("Run workflow"). Builds the signed APK from this
+# branch and publishes it as GitHub release app-v<version>. Installed apps see
+# it on their next open (backend /api/app/version reads the releases).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version shown to users, e.g. 1.0.1"
+        required: true
+      notes:
+        description: "What changed (one line per change, separated by ;)"
+        required: false
+        default: "Improvements and fixes"
+      mandatory:
+        description: "Force everyone to update (no Later button)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      VITE_API_URL: https://instafin-portal-backend.onrender.com
+      VERSION: ${{ inputs.version }}
+      BUILD: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Build web app
+        run: npm ci && npm run build
+
+      - name: Copy web app into the Android project
+        working-directory: mobile
+        run: npm ci && npx cap sync android
+
+      - name: Write signing key
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.keystore"
+
+      - name: Build signed APK
+        working-directory: mobile/android
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -PappVersionCode=$BUILD -PappVersionName=$VERSION
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/instafin-$VERSION.apk"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+          MANDATORY: ${{ inputs.mandatory }}
+        run: |
+          {
+            echo "build: $BUILD"
+            [ "$MANDATORY" = "true" ] && echo "mandatory: yes"
+            echo
+            echo "$NOTES" | tr ';' '\n' | sed '/^\s*$/d; s/^\s*/- /'
+          } > notes.md
+          gh release create "app-v$VERSION" "$RUNNER_TEMP/instafin-$VERSION.apk" \
+            --title "InstaFin app $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instafin-apk-${{ inputs.version }}
+          path: ${{ runner.temp }}/instafin-${{ inputs.version }}.apk

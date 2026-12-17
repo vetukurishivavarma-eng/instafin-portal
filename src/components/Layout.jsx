@@ -59,6 +59,28 @@ const NAV_LINKS = {
   },
 };
 
+// Phones: three everyday screens in a bottom tab bar, everything else under "More".
+const MOBILE_TABS = {
+  admin: ['/admin/dashboard', '/admin/leads', '/admin/customer-login'],
+  executive: ['/executive/leads', '/executive/checklists', '/executive/dashboard'],
+  operations_head: ['/operations/dashboard', '/operations/leads', '/operations/checklists'],
+};
+
+const TAB_ICONS = {
+  Dashboard: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
+  Leads: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
+  default: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
+  More: 'M4 6h16M4 12h16M4 18h16',
+};
+
+function TabIcon({ name }) {
+  return (
+    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+      <path strokeLinecap="round" strokeLinejoin="round" d={TAB_ICONS[name] || TAB_ICONS.default} />
+    </svg>
+  );
+}
+
 // Desktop-only "More" dropdown for the less-frequent links of the current role.
 function NavMoreMenu({ items, location }) {
   const [open, setOpen] = useState(false);
@@ -313,10 +335,12 @@ export default function Layout({ children }) {
     return `text-xs lg:text-sm font-medium transition-colors whitespace-nowrap ${isActive ? 'text-blue-700 font-bold' : 'text-gray-600 hover:text-blue-700'}`;
   };
 
-  const getMobileLinkClass = (path) => {
-    const isActive = location.pathname === path;
-    return `block px-3 py-2 rounded-lg text-sm font-medium transition-colors ${isActive ? 'text-blue-700 font-bold bg-blue-50' : 'text-gray-600 hover:text-blue-700 hover:bg-gray-50'}`;
-  };
+
+  const allLinks = [...(NAV_LINKS[effectiveRole]?.primary || []), ...(NAV_LINKS[effectiveRole]?.more || [])];
+  const tabPaths = MOBILE_TABS[effectiveRole] || [];
+  const mobileTabs = tabPaths.map(p => allLinks.find(l => l.to === p)).filter(Boolean);
+  const moreLinks = allLinks.filter(l => !tabPaths.includes(l.to));
+  const moreActive = moreLinks.some(l => l.to === location.pathname);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -332,22 +356,23 @@ export default function Layout({ children }) {
               )}
             </div>
             
-            {/* Mobile menu button */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-colors"
-              aria-label="Toggle navigation menu"
-            >
-              {mobileMenuOpen ? (
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+            {/* Phones: the bottom tab bar is the navigation; the top bar keeps just the bell. */}
+            {effectiveRole === 'admin' && (
+              <button
+                onClick={() => setShowDeleteRequests(true)}
+                className="md:hidden relative p-2 rounded-xl text-gray-500 hover:bg-gray-100"
+                aria-label="Pending delete requests"
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                 </svg>
-              ) : (
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-                  <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
-                </svg>
-              )}
-            </button>
+                {pendingCount > 0 && (
+                  <span className="absolute top-0.5 right-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-red-500 rounded-full border-2 border-white">
+                    {pendingCount > 9 ? '9+' : pendingCount}
+                  </span>
+                )}
+              </button>
+            )}
 
             {/* Desktop navigation */}
             <div className="hidden md:flex md:items-center gap-x-3 lg:gap-x-4">
@@ -382,45 +407,62 @@ export default function Layout({ children }) {
             </div>
           </div>
 
-          {/* Mobile navigation dropdown */}
-          {mobileMenuOpen && (
-            <div className="md:hidden border-t border-gray-200 py-3 space-y-1">
-              {(NAV_LINKS[effectiveRole]?.primary || []).map(item => (
-                <Link key={item.to} to={item.to} className={getMobileLinkClass(item.to)} onClick={() => setMobileMenuOpen(false)}>{item.label}</Link>
-              ))}
-              {(NAV_LINKS[effectiveRole]?.more || []).length > 0 && (
-                <>
-                  <p className="px-3 pt-2 pb-1 text-[10px] font-bold text-gray-400 uppercase tracking-wide">More</p>
-                  {NAV_LINKS[effectiveRole].more.map(item => (
-                    <Link key={item.to} to={item.to} className={getMobileLinkClass(item.to)} onClick={() => setMobileMenuOpen(false)}>{item.label}</Link>
-                  ))}
-                </>
-              )}
+          </div>
+      </nav>
 
-              <div className="border-t border-gray-200 pt-3 mt-2 px-3 flex items-center justify-between">
-                {effectiveRole === 'admin' && (
-                  <button
-                    onClick={() => { setShowDeleteRequests(true); setMobileMenuOpen(false); }}
-                    className="relative text-sm font-semibold text-gray-700 hover:text-blue-700 transition-colors flex items-center gap-2"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                    </svg>
-                    Delete Requests
-                    {pendingCount > 0 && (
-                      <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-red-500 rounded-full">
-                        {pendingCount}
-                      </span>
-                    )}
-                  </button>
-                )}
-                <span className="text-sm font-semibold text-gray-700">{user?.name}</span>
-                <button onClick={logout} className="text-sm font-semibold text-red-500 hover:text-red-700 transition-colors">Logout</button>
-              </div>
-            </div>
-          )}
+      {/* Phone bottom tab bar — sits above the phone's own back/home bar (safe-area padding). */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-gray-200 shadow-[0_-4px_16px_rgba(0,0,0,0.04)]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div className="grid grid-cols-4">
+          {mobileTabs.map(item => {
+            const active = location.pathname === item.to;
+            return (
+              <Link key={item.to} to={item.to} onClick={() => setMobileMenuOpen(false)}
+                className={`flex flex-col items-center justify-center gap-0.5 py-2 min-h-[60px] text-[11px] font-semibold ${active ? 'text-blue-700' : 'text-gray-500'}`}>
+                <TabIcon name={item.label} />
+                <span className="truncate max-w-full px-1">{item.label === 'Checklist & Upload' ? 'Checklist' : item.label}</span>
+              </Link>
+            );
+          })}
+          <button onClick={() => setMobileMenuOpen(o => !o)}
+            className={`flex flex-col items-center justify-center gap-0.5 py-2 min-h-[60px] text-[11px] font-semibold ${mobileMenuOpen || moreActive ? 'text-blue-700' : 'text-gray-500'}`}>
+            <TabIcon name="More" />
+            <span>More</span>
+          </button>
         </div>
       </nav>
+
+      {/* "More" sheet: every other screen, the user, logout. */}
+      {mobileMenuOpen && (
+        <div className="md:hidden fixed inset-0 z-30 bg-black/40 animate-fade-in" onClick={() => setMobileMenuOpen(false)}>
+          <div className="absolute inset-x-0 bottom-0 bg-white rounded-t-3xl shadow-2xl max-h-[75vh] overflow-y-auto animate-slide-up"
+            style={{ paddingBottom: 'calc(64px + env(safe-area-inset-bottom))' }}
+            onClick={e => e.stopPropagation()}>
+            <div className="w-10 h-1.5 bg-gray-200 rounded-full mx-auto mt-3" />
+            <div className="px-5 pt-4 pb-3 flex items-center gap-3 border-b border-gray-100">
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-extrabold flex items-center justify-center">
+                {(user?.name || '?').trim().charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="font-bold text-gray-900 truncate">{user?.name}</p>
+                <p className="text-xs font-semibold text-blue-700 uppercase">{user?.role?.replace('_', ' ')}</p>
+              </div>
+            </div>
+            <div className="p-3 grid grid-cols-1 gap-1">
+              {moreLinks.map(item => (
+                <Link key={item.to} to={item.to} onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center gap-3 px-4 py-3.5 rounded-2xl text-[15px] font-semibold ${location.pathname === item.to ? 'bg-blue-50 text-blue-700' : 'text-gray-700 active:bg-gray-50'}`}>
+                  <span className={location.pathname === item.to ? 'text-blue-600' : 'text-gray-400'}><TabIcon name={item.label} /></span>
+                  {item.label}
+                </Link>
+              ))}
+              <button onClick={logout} className="flex items-center gap-3 px-4 py-3.5 rounded-2xl text-[15px] font-semibold text-red-600 active:bg-red-50 mt-1 border-t border-gray-100">
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Delete Requests Approval Popup */}
       {showDeleteRequests && (
@@ -551,7 +593,7 @@ export default function Layout({ children }) {
         </div>
       )}
 
-      <main className="max-w-7xl mx-auto py-4 sm:py-6 px-3 sm:px-6 lg:px-8 app-content">
+      <main className="max-w-7xl mx-auto pt-4 pb-28 sm:pt-6 md:pb-6 px-3 sm:px-6 lg:px-8 app-content">
         {children}
       </main>
     </div>

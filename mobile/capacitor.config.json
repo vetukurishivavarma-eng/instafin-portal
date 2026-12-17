@@ -1,0 +1,9 @@
+{
+  "appId": "com.instafin.portal",
+  "appName": "InstaFin",
+  "webDir": "../dist",
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "SystemBars": { "style": "LIGHT" }
+  }
+}

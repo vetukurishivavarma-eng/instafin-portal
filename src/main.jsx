@@ -4,6 +4,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import Layout from './components/Layout'
 import ImpersonationBanner from './components/ImpersonationBanner'
+import UpdateGate from './components/UpdateGate'
+import { isNativeApp } from './native'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import FeaturesPage from './pages/FeaturesPage'
@@ -89,7 +91,8 @@ function AppRoutes() {
       <Layout>
         <Routes>
         {/* Public routes */}
-        <Route path="/" element={<LandingPage />} />
+        {/* The app has no marketing page: open straight on login / the dashboard. */}
+        <Route path="/" element={isNativeApp ? <RoleRedirect /> : <LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/features" element={<FeaturesPage />} />
         <Route path="/contact" element={<ContactPage />} />
@@ -300,6 +303,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <AuthProvider>
         <AppRoutes />
+        <UpdateGate />
       </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>,
