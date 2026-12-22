@@ -25,7 +25,7 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     env:
-      VITE_API_URL: https://instafin-portal-backend.onrender.com
+      VITE_API_URL: https://instafin-portal-backend-v2.onrender.com
       VERSION: ${{ inputs.version }}
       BUILD: ${{ github.run_number }}
     steps:
