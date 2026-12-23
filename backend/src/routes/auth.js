@@ -226,7 +226,7 @@ router.get('/pending-requests', authenticate, authorize('admin'), async (req, re
   try {
     const { data: requests, error } = await supabase
       .from('access_requests')
-      .select('*')
+      .select('id, name, email, mobile, status, request_type, created_at, updated_at, reviewed_by')
       .eq('status', 'pending')
       .order('created_at', { ascending: false });
 
@@ -244,7 +244,7 @@ router.get('/all-requests', authenticate, authorize('admin'), async (req, res) =
   try {
     const { data: requests, error } = await supabase
       .from('access_requests')
-      .select('*')
+      .select('id, name, email, mobile, status, request_type, created_at, updated_at, reviewed_by')
       .order('created_at', { ascending: false });
 
     if (error) throw error;
@@ -537,7 +537,7 @@ router.put('/approve-forgot-password/:id', authenticate, authorize('admin'), asy
     const { id } = req.params;
     const { newPassword } = req.body;
 
-    if (!newPassword || newPassword.length < 4) {
+    if (typeof newPassword !== 'string' || newPassword.length < 4) {
       return res.status(400).json({ error: 'New password must be at least 4 characters' });
     }
 
@@ -546,7 +546,7 @@ router.put('/approve-forgot-password/:id', authenticate, authorize('admin'), asy
     // Fetch the request
     const { data: request, error: fetchError } = await supabase
       .from('access_requests')
-      .select('*')
+      .select('id, name, email, status, request_type')
       .eq('id', id)
       .single();
 
@@ -582,16 +582,14 @@ router.put('/approve-forgot-password/:id', authenticate, authorize('admin'), asy
       .update({
         status: 'approved',
         updated_at: new Date().toISOString(),
-        reviewed_by: req.user.id,
-        new_password: newPassword
+        reviewed_by: req.user.id
       })
       .eq('id', id);
 
     console.log(`[AUTH] ✅ Password reset approved for ${request.email} by admin ID=${req.user.id}`);
 
     res.json({
-      message: `Password has been reset for ${request.name}. New password: ${newPassword}`,
-      newPassword
+      message: `Password has been reset for ${request.name}. Share the password you entered securely.`
     });
   } catch (error) {
     console.error('[AUTH] ❌ Approve forgot-password error:', error);
